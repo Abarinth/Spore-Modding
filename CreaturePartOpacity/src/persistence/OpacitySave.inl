@@ -36,10 +36,10 @@ namespace
         const Pollinator::cAssetMetadata& asset)
     {
         auto* importer = App::Thumbnail_cImportExport::Get();
-        if (!importer || asset.GetAssetID() < 0)
+        if (!importer)
             return {};
 
-        // Fall back to the PNG if pollination dropped the XML tag when rebuilding the BEM
+        // Local import and pollination can drop the opacity element when rewriting the creation resource
         const ResourceKey pngKey{key.instanceID, TypeIDs::png, key.groupID};
         auto* database = ResourceManager.FindRecord(pngKey);
         Resource::IRecord* opened = nullptr;
@@ -52,9 +52,12 @@ namespace
         auto* stream = record->GetStream();
         const bool read = stream && importer->DecodePNG(stream, png, decoded) && decoded;
 
-        // Applying another creation's opacity by part index would fade the wrong parts
-        const bool matches = read && png.assetId == static_cast<uint64_t>(asset.GetAssetID()) &&
-            png.typeId == asset.GetAssetKey().typeID;
+        // Spore stores imported PNGs under their local resource key even without an online asset ID
+        // E.g. dragging them into the game, or putting them into My Spore Creations
+        const auto assetID = asset.GetAssetID();
+        const bool matches = read && png.typeId == asset.GetAssetKey().typeID &&
+            (assetID < 0 || png.assetId == static_cast<uint64_t>(assetID));
+
         auto xml = matches ? ReadDecodedOpacityXml(*decoded) : std::string{};
         decoded.reset();
         database->CloseRecord(record.get());
