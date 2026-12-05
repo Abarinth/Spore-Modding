@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{DBFC95A7-2EB7-4AD2-8DD4-FF4442EA1FD4}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>CreaturePartOpacity</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <SporeSdkPath>$(ProjectDir)..\SDK\</SporeSdkPath>
+    <EastlPath>$(SporeSdkPath)EASTL-3.02.01\</EastlPath>
+    <OutDir>$(ProjectDir)build\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\obj\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <SDLCheck>true</SDLCheck>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SporeSdkPath)Spore ModAPI;$(SporeSdkPath)Detours\include;$(EastlPath)include;$(EastlPath)test\packages\EABase\include\Common;$(EastlPath)test\packages\EAAssert\include;$(EastlPath)test\packages\EAStdC\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>$(SporeSdkPath)dll\Release\SporeModAPI.lib;$(SporeSdkPath)Detours\lib.X86\detours.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="src\NativeHooks.h" />
+    <ClInclude Include="src\persistence\OpacityFooter.h" />
+    <ClInclude Include="src\rendering\OpacityShader.h" />
+    <ClInclude Include="src\rendering\PreviewMeshGeometry.h" />
+    <ClInclude Include="src\rendering\ScopedDrawValue.h" />
+    <ClInclude Include="src\rendering\SkinGeometry.h" />
+    <ClInclude Include="src\OpacityState.inl" />
+    <ClInclude Include="src\editor\EditorParts.inl" />
+    <ClInclude Include="src\rendering\ModelWorldRendering.inl" />
+    <ClInclude Include="src\rendering\SkinRendering.inl" />
+    <ClInclude Include="src\rendering\MeshDrawHooks.inl" />
+    <ClInclude Include="src\rendering\PreviewMeshes.inl" />
+    <ClInclude Include="src\editor\OpacityBrush.inl" />
+    <ClInclude Include="src\editor\EditorLifecycle.inl" />
+    <ClInclude Include="src\persistence\OpacitySave.inl" />
+    <ClInclude Include="src\persistence\OpacityXml.inl" />
+    <ClInclude Include="src\rendering\SavedModelOpacity.inl" />
+    <ClCompile Include="src\CreaturePartOpacity.cpp" />
+    <ClCompile Include="src\persistence\OpacityFooter.cpp" />
+    <ProjectReference Include="..\SDK\Spore ModAPI\Spore ModAPI.vcxproj">
+      <Project>{F057451A-1413-4D68-AF56-1BF529933420}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

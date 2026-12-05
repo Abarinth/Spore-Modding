@@ -49,5 +49,6 @@ The mod works by preserving horizontal and vertical positions during calls which
 <br>
 
 ## Credits & Notices
-- [emd4600](https://github.com/emd4600/)'s Advanced Creature Paint was incredibly insightful for learning modding as well as storing data against creatures.
-- AI was used throughout these mods to assist with my understanding and development. These mods were built to solve problems I encountered myself, rather than with the intention of public release, so bugs may be encountered! I figured others might appreciate the same solutions :]
+- [emd4600](https://github.com/emd4600/)'s Advanced Creature Paint was incredibly insightful for learning modding as well as storing data against creatures!
+- Spore Modding Community - Kade's creature XML viewer, along with XML advice in general, was very useful!
+- AI assistance was used, mainly through GitHub Copilot autocomplete and occasional help understanding topics (such as the BEM, ways opacity data could be stored, etc). These mods were initially built to solve problems I encountered myself, rather than with the intention of public release, so bugs or oversights may be encountered! I figured others might appreciate the same solutions :]
