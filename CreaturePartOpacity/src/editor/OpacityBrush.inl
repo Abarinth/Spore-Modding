@@ -4,13 +4,15 @@
 
 namespace
 {
-    // Below the minimum width, move the row instead of squeezing it beside ACP's buttons
     constexpr float opacityOffLeft = 64.0f;
     constexpr float opacityOffRight = 104.0f;
     constexpr float opacityTrackLeft = 118.0f;
     constexpr float opacityTrackRightPadding = 58.0f;
-    constexpr float opacityBrushMinWidth = 280.0f;
     constexpr float opacityBrushWidth = 350.0f;
+    constexpr float opacityBrushMargin = 20.0f;
+    constexpr float opacityBrushLeft = 260.0f;
+    constexpr float opacityBrushTop = 49.0f;
+
     constexpr float opacityFieldOffset = 11.0f;
     constexpr int opacityFieldDigits = 3;
     constexpr float brushRayLength = 1000.0f;
@@ -28,12 +30,11 @@ namespace
     int opacityBrushLevel = fullOpacity;
     Editors::cEditor* opacityBrushEditor = nullptr;
     IWindowPtr opacityBrushFrame;
-    IWindowPtr opacityBrushContainer;
     IWindowPtr opacityBrushWindow;
     ITextEditPtr opacityField;
     bool syncingOpacityField = false;
     bool normalizeOpacityFieldOnBlur = false;
-    Math::Rectangle opacityContainerArea{};
+    Math::Rectangle opacityBrushBounds{};
     EditorRigblockPtr opacityClickPart;
     ULONGLONG opacityClickTime = 0;
 
@@ -319,7 +320,6 @@ namespace
     {
         RemoveOpacityBrushWindow();
         opacityBrushEditor = nullptr;
-        opacityBrushContainer.reset();
         opacityBrushFrame.reset();
         opacityClickTime = 0;
         opacityClickPart.reset();
@@ -327,15 +327,21 @@ namespace
 
     UTFWin::IWindow* GetPaintBrushFrame(Editors::cEditor& editor)
     {
-        if (!editor.IsActive() || !editor.IsMode(Editors::Mode::PaintMode) || !editor.GetEditorModel() ||
-            !IsCreatureEditor(editor.GetEditorModel()->mModelType) || !editor.mpPaintPaletteUI)
+        const auto* model = editor.GetEditorModel();
+        if (!editor.IsActive() || !editor.IsMode(Editors::Mode::PaintMode) || !model || !editor.mpPaintPaletteUI)
             return nullptr;
         const auto& category = editor.mpPaintPaletteUI->mpActiveCategory;
-        if (!category || !category->mpCategory || category->mpCategory->mCategoryID != id("ACP_ce_category_paintbrush") ||
-            !category->mpPageFrame)
+        if (!category || !category->mpCategory)
             return nullptr;
+
+        // Determine which frame to use for the brush (ACP or builder painter)
+        UTFWin::IWindow* frame = nullptr;
+        if (category->mpCategory->mCategoryID == id("ACP_ce_category_paintbrush") && IsCreatureEditor(model->mModelType))
+            frame = category->mpPageFrame.get();
+        else if (category->mpCategory->mbPaintByNumber && IsBuilder(model->mModelType))
+            frame = category->mpMainFrame.get();
+
         // The paintbrush page can remain loaded under a hidden parent
-        auto* frame = category->mpPageFrame.get();
         for (auto* window = frame; window; window = window->GetParent())
             if (!window->IsVisible())
                 return nullptr;
@@ -362,12 +368,8 @@ namespace
         }
         if (!frame)
             return;
-        if (!opacityBrushContainer)
-            opacityBrushContainer = frame->FindWindowByID(id("ACPButtonsContainer"), true);
-        if (!opacityBrushContainer)
-            return;
-        auto* container = opacityBrushContainer.get();
-        auto* manager = container->GetWindowManager();
+
+        auto* manager = frame->GetWindowManager();
         auto* root = manager ? manager->GetMainWindow() : nullptr;
         auto* ui = editor.mpEditorUI;
         constexpr uint32_t layoutRootID = 0xFFFFFFFF;
@@ -377,38 +379,26 @@ namespace
             RemoveOpacityBrushWindow();
             return;
         }
+
         if (opacityField && normalizeOpacityFieldOnBlur)
         {
             auto* field = opacityField->ToWindow();
             if (auto* manager = field->GetWindowManager(); !manager || manager->func54h(keyboardCaptureIndex) != field)
                 SyncOpacityField();
         }
-        const auto& area = container->GetRealArea();
+
+        // Keep the brush above the viewport and clear of the paint palette on narrow screens
+        const auto& screen = root->GetRealArea();
+        const auto& parentArea = parent->GetRealArea();
+        const float maxLeft = screen.GetWidth() / 2.0f - opacityBrushWidth - opacityBrushMargin;
+        const float x = screen.x1 - parentArea.x1 + std::clamp(maxLeft, opacityBrushMargin, opacityBrushLeft);
+        const float y = screen.y1 - parentArea.y1 + opacityBrushTop;
+        const Math::Rectangle bounds{x, y, x + opacityBrushWidth, y + 28.0f};
+
         if (opacityBrushWindow && opacityBrushWindow->GetParent() == parent &&
-            opacityContainerArea.x1 == area.x1 && opacityContainerArea.y1 == area.y1 &&
-            opacityContainerArea.x2 == area.x2 && opacityContainerArea.y2 == area.y2)
+            opacityBrushBounds.x1 == bounds.x1 && opacityBrushBounds.y1 == bounds.y1)
             return;
 
-        // Reserve the space occupied by ACP and convert its screen positions into the editor parents coordinates
-        constexpr uint32_t nativeButtons[] = {id("ButtonBase"), id("ButtonCoat"), id("ButtonDetail"),
-            id("ButtonTextured"), id("ButtonIdentity"), id("ButtonRemovePaint")};
-        float start = area.x1;
-        for (const auto buttonID : nativeButtons)
-        {
-            if (auto* button = container->FindWindowByID(buttonID, true))
-                start = std::max(start, button->GetRealArea().x2 + 12.0f);
-        }
-        const float width = area.x2 - start;
-        const auto& parentArea = parent->GetRealArea();
-        const float rowTop = area.y1 + (area.GetHeight() - 28.0f) / 2.0f - parentArea.y1;
-        Math::Rectangle bounds{start - parentArea.x1, rowTop, start + std::min(width, opacityBrushWidth) - parentArea.x1,
-            rowTop + 28};
-        if (width < opacityBrushMinWidth)
-        {
-            // Compact palettes can place the whole row above the creature
-            const float left = root->GetRealArea().x1 - parentArea.x1 + 20;
-            bounds = {left, rowTop, left + opacityBrushWidth, rowTop + 28};
-        }
         if (!opacityBrushWindow || opacityBrushWindow->GetParent() != parent)
         {
             RemoveOpacityBrushWindow();
@@ -435,7 +425,7 @@ namespace
                 SyncOpacityField();
             }
         }
-        opacityContainerArea = area;
+        opacityBrushBounds = bounds;
         opacityBrushWindow->SetLayoutArea(bounds);
         if (opacityField)
         {
@@ -701,6 +691,26 @@ namespace
                 opacityClickPart.reset();
                 if (CanApplyOpacityBrush(*this))
                 {
+                    auto* model = GetEditorModel();
+                    if (IsBuilder(model->mModelType))
+                    {
+                        // Use the native click paint target and leave the paint sampler alone
+                        constexpr int paintByNumber = 0x01;
+                        constexpr int samplePaint = 0x10;
+                        auto* part = mpActivePart.get();
+                        if (!opacityBrushWindow || field_397 || !(field_3C & paintByNumber) || (field_3C & samplePaint) ||
+                            !part || part->mpEditorModel != model || !SetEditorOpacity(*model, part, opacityBrushLevel))
+                            return original_function(this, button, x, y, state);
+
+                        // Spore commits on mouse down when paint is selected
+                        // Opacity alone needs its own entry
+                        const int historyIndex = mEditHistoryIndex;
+                        const bool handled = original_function(this, button, x, y, state);
+                        if (GetEditorModel() == model && mEditHistoryIndex == historyIndex)
+                            CommitEditHistory(true);
+                        return handled;
+                    }
+
                     const auto target = FindOpacityBrushTarget(*this, x, y);
                     if (target.kind != BrushHitKind::Miss)
                     {
